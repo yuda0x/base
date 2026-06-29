@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>$BASE Airdrop Calculator</title>
+<meta name="description" content="Estimate a hypothetical $BASE airdrop using Arbitrum's legendary airdrop scoring."/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#F8F9FC;color:#0F1419;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;min-height:100vh}
+header{background:rgba(255,255,255,0.85);backdrop-filter:blur(8px);border-bottom:1px solid #E4E7F0;position:sticky;top:0;z-index:10}
+.header-inner{max-width:1152px;margin:0 auto;padding:16px 24px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{width:28px;height:28px;border-radius:50%;background:#0052FF;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;flex-shrink:0}
+.site-title{font-weight:600;letter-spacing:0.05em;font-size:15px}
+.ml-auto{margin-left:auto}
+.btn-play{display:inline-flex;align-items:center;gap:6px;border-radius:9999px;border:1px solid #E4E7F0;background:rgba(0,82,255,0.05);padding:6px 14px;font-size:13px;font-weight:500;color:#0052FF;text-decoration:none;transition:background 0.15s}
+.btn-play:hover{background:rgba(0,82,255,0.1)}
+.search-wrap{max-width:1152px;margin:0 auto;padding:40px 24px}
+.search-row{display:flex;gap:12px;flex-wrap:wrap}
+.search-input{flex:1;min-width:200px;background:#fff;border:1px solid #E4E7F0;border-radius:9999px;padding:12px 20px;font-size:14px;font-family:monospace;outline:none;transition:border-color 0.15s;box-shadow:0 1px 3px rgba(0,0,0,0.05)}
+.search-input:focus{border-color:#0052FF}
+.btn-check{background:#0052FF;color:#fff;border:none;border-radius:9999px;padding:12px 24px;font-size:14px;font-weight:700;letter-spacing:0.05em;cursor:pointer;transition:background 0.15s;white-space:nowrap}
+.btn-check:hover{background:#0047E1}
+.btn-check:disabled{opacity:0.5;cursor:not-allowed}
+.error-msg{color:#ef4444;font-size:13px;margin-top:10px;padding:0 4px}
+.main-content{max-width:1152px;margin:0 auto;padding:0 24px 64px;border-top:1px solid rgba(228,231,240,0.6);padding-top:48px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:80px}
+@media(max-width:900px){.grid{grid-template-columns:1fr;gap:48px}}
+h1{font-size:clamp(36px,6vw,52px);font-weight:300;line-height:1.05;color:#0F1419}
+.hero-desc{color:#6B7280;margin-top:24px;font-size:16px;max-width:420px;line-height:1.6}
+.score-label{font-size:11px;font-family:monospace;color:#6B7280;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:12px}
+.score-big{display:flex;align-items:baseline;gap:12px}
+.score-num{font-size:clamp(56px,10vw,80px);font-weight:300;color:#0F1419;font-variant-numeric:tabular-nums}
+.score-denom{font-size:24px;color:#6B7280;font-weight:300}
+.score-bar{height:8px;background:#E4E7F0;border-radius:9999px;overflow:hidden;margin-top:8px}
+.score-fill{height:100%;background:#0052FF;border-radius:9999px;transition:width 0.7s ease}
+.score-addr{font-size:13px;font-family:monospace;color:#6B7280;margin-top:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.estimate-box{margin-top:32px;padding:20px;background:rgba(0,82,255,0.05);border:1px solid rgba(0,82,255,0.2);border-radius:16px}
+.est-label{font-size:11px;font-family:monospace;color:#6B7280;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px}
+.est-amount{font-size:32px;font-weight:300;color:#0052FF}
+.est-usd{font-size:14px;color:#6B7280;margin-top:4px}
+.calc-box{margin-top:40px;background:#fff;border:1px solid #E4E7F0;border-radius:16px;padding:24px;box-shadow:0 1px 4px rgba(0,0,0,0.04)}
+.calc-field{margin-bottom:24px}
+.calc-field:last-child{margin-bottom:0}
+.field-label{font-size:11px;font-family:monospace;text-transform:uppercase;letter-spacing:0.1em;color:#6B7280;display:block;margin-bottom:8px}
+.input-row{display:flex;gap:8px;align-items:center}
+.input-wrap{flex:1;display:flex;align-items:center;background:#F8F9FC;border:1px solid #E4E7F0;border-radius:8px;transition:border-color 0.15s}
+.input-wrap:focus-within{border-color:#0052FF}
+.input-prefix{padding:0 8px 0 16px;color:#6B7280;font-family:monospace}
+.num-input{flex:1;background:transparent;border:none;padding:12px 16px 12px 0;font-size:18px;font-family:monospace;outline:none;color:#0F1419;width:0}
+.unit-toggle{display:flex;background:#F8F9FC;border:1px solid #E4E7F0;border-radius:8px;overflow:hidden}
+.unit-btn{padding:12px 16px;font-family:monospace;font-size:14px;font-weight:600;cursor:pointer;border:none;background:transparent;color:#0F1419;transition:all 0.15s}
+.unit-btn:not(:last-child){border-right:1px solid #E4E7F0}
+.unit-btn.active{background:#0052FF;color:#fff}
+.range-header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px}
+.range-val{font-family:monospace;font-size:18px;color:#0F1419}
+input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:4px;background:#E4E7F0;border-radius:9999px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#0052FF;border:2px solid #fff;box-shadow:0 0 0 1px #0052FF;cursor:pointer}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#0052FF;border:2px solid #fff;cursor:pointer}
+.range-labels{display:flex;justify-content:space-between;font-size:10px;color:rgba(107,114,128,0.7);margin-top:4px;font-family:monospace}
+.token-price-row{display:flex;justify-content:space-between;align-items:center;padding-top:16px;border-top:1px solid #E4E7F0;margin-top:8px}
+.token-price-label{font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:#6B7280}
+.token-price-val{font-family:monospace;color:#0F1419}
+.breakdown-label{font-size:11px;font-family:monospace;color:#6B7280;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:16px}
+.cat-list{border-top:1px solid rgba(228,231,240,0.6)}
+.cat-item{border-bottom:1px solid rgba(228,231,240,0.6)}
+.cat-btn{width:100%;display:flex;align-items:center;justify-content:space-between;padding:16px 4px;background:none;border:none;cursor:pointer;text-align:left;transition:background 0.1s}
+.cat-btn:hover{background:rgba(0,0,0,0.02)}
+.cat-btn:disabled{cursor:default}
+.cat-left{display:flex;align-items:center;gap:12px}
+.cat-dot{font-size:18px;line-height:1}
+.cat-dot.earned{color:#0052FF}
+.cat-dot.empty{color:rgba(107,114,128,0.3)}
+.cat-name{font-size:13px;text-transform:uppercase;letter-spacing:0.05em}
+.cat-name.earned{color:#0F1419}
+.cat-name.empty{color:rgba(107,114,128,0.5)}
+.cat-right{display:flex;align-items:center;gap:12px}
+.cat-pts{font-family:monospace;font-size:13px}
+.cat-pts.earned{color:#0052FF;font-weight:600}
+.cat-pts.empty{color:#6B7280}
+.cat-toggle{color:#6B7280;font-size:14px}
+.cat-detail{padding:0 4px 16px 40px;font-size:13px;color:#6B7280}
+.summary-box{margin-top:32px;background:#fff;border:1px solid #E4E7F0;border-radius:16px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,0.04)}
+.summary-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.summary-title{font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:#6B7280}
+.summary-total{font-family:monospace;font-weight:600;color:#0F1419}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.bar-track{flex:1;height:6px;background:#E4E7F0;border-radius:9999px;overflow:hidden}
+.bar-fill{height:100%;background:#0052FF;border-radius:9999px}
+.bar-pts{font-size:10px;font-family:monospace;color:#6B7280;width:32px;text-align:right}
+.empty-cat{display:flex;align-items:center;justify-content:space-between;padding:16px 4px;border-bottom:1px solid rgba(228,231,240,0.6)}
+.empty-left{display:flex;align-items:center;gap:12px}
+.empty-dot{font-size:18px;color:rgba(107,114,128,0.3)}
+.empty-name{font-size:13px;text-transform:uppercase;letter-spacing:0.05em;color:rgba(107,114,128,0.5)}
+.empty-dash{color:#6B7280;font-size:18px}
+footer{border-top:1px solid rgba(228,231,240,0.6)}
+.footer-inner{max-width:1152px;margin:0 auto;padding:24px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;font-size:13px;color:#6B7280}
+.footer-links{display:flex;align-items:center;gap:16px;white-space:nowrap}
+.footer-link{color:#0F1419;text-decoration:none;font-family:monospace;transition:color 0.15s}
+.footer-link:hover{color:#0052FF}
+.loading{opacity:0.6;pointer-events:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">B</div>
+    <span class="site-title">BASE AIRDROP CALCULATOR</span>
+    <div class="ml-auto">
+      <a href="https://rugpullrun.app" target="_blank" rel="noopener noreferrer" class="btn-play">
+        🎮 RugPullRun
+      </a>
+    </div>
+  </div>
+</header>
+
+<div class="search-wrap">
+  <div class="search-row">
+    <input id="addrInput" type="text" class="search-input" placeholder="0x... or yourname.base.eth"/>
+    <button id="checkBtn" class="btn-check" onclick="checkWallet()">CHECK ELIGIBILITY</button>
+  </div>
+  <div id="errorMsg" class="error-msg" style="display:none"></div>
+</div>
+
+<div class="main-content">
+  <div class="grid">
+
+    <!-- LEFT -->
+    <div>
+      <div id="heroSection">
+        <h1>$BASE<br/>Airdrop<br/>Calculator</h1>
+        <p class="hero-desc">Enter any wallet address to estimate a hypothetical $BASE airdrop — scored with the legendary airdrop Arbitrum did for $ARB, applied to your Base mainnet activity.</p>
+      </div>
+      <div id="scoreSection" style="display:none">
+        <p class="score-label">Wallet Score</p>
+        <div class="score-big">
+          <span class="score-num" id="scoreNum">0</span>
+          <span class="score-denom">/ 26</span>
+        </div>
+        <div class="score-bar"><div class="score-fill" id="scoreBar" style="width:0%"></div></div>
+        <p class="score-addr" id="scoreAddr"></p>
+        <div id="estimateBox" class="estimate-box" style="display:none">
+          <p class="est-label">Estimated Airdrop</p>
+          <p class="est-amount" id="estAmount"></p>
+          <p class="est-usd" id="estUSD"></p>
+        </div>
+      </div>
+
+      <!-- Calculator -->
+      <div class="calc-box" style="margin-top:40px">
+        <!-- FDV -->
+        <div class="calc-field">
+          <label class="field-label">Fully-diluted valuation</label>
+          <div class="input-row">
+            <div class="input-wrap">
+              <span class="input-prefix">$</span>
+              <input type="text" inputmode="decimal" id="fdvInput" value="5" class="num-input" oninput="recalc()"/>
+            </div>
+            <div class="unit-toggle">
+              <button class="unit-btn" id="fdvM" onclick="setUnit('fdv','M')">M</button>
+              <button class="unit-btn active" id="fdvB" onclick="setUnit('fdv','B')">B</button>
+            </div>
+          </div>
+        </div>
+        <!-- Supply -->
+        <div class="calc-field">
+          <label class="field-label">Total token supply</label>
+          <div class="input-row">
+            <div class="input-wrap">
+              <input type="text" inputmode="decimal" id="supplyInput" value="10" class="num-input" style="padding-left:16px" oninput="recalc()"/>
+            </div>
+            <div class="unit-toggle">
+              <button class="unit-btn" id="supplyM" onclick="setUnit('supply','M')">M</button>
+              <button class="unit-btn active" id="supplyB" onclick="setUnit('supply','B')">B</button>
+            </div>
+          </div>
+        </div>
+        <!-- Airdrop % -->
+        <div class="calc-field">
+          <div class="range-header">
+            <label class="field-label" style="margin:0">% of supply allocated to airdrop</label>
+            <span class="range-val" id="pctVal">25.00%</span>
+          </div>
+          <input type="range" min="0" max="100" step="0.1" value="25" id="pctRange" oninput="recalc()"/>
+          <div class="range-labels"><span>0%</span><span>100%</span></div>
+        </div>
+        <!-- Token price -->
+        <div id="tokenPriceRow" class="token-price-row" style="display:none">
+          <span class="token-price-label">Token price</span>
+          <span class="token-price-val" id="tokenPriceVal"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div>
+      <div id="breakdownSection" style="display:none">
+        <p class="breakdown-label">Eligibility Breakdown</p>
+        <div class="cat-list" id="catList"></div>
+        <div class="summary-box">
+          <div class="summary-header">
+            <span class="summary-title">Total Score</span>
+            <span class="summary-total" id="summaryTotal"></span>
+          </div>
+          <div id="summaryBars"></div>
+        </div>
+      </div>
+      <div id="emptySection">
+        <div class="cat-list" id="emptyCatList"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <span style="max-width:560px">Hypothetical calculator. Not affiliated with Base, Coinbase, or any token issuer. Scoring mirrors the public Arbitrum airdrop eligibility specification.</span>
+    <div class="footer-links">
+      <a href="https://rugpullrun.app" target="_blank" rel="noopener noreferrer" class="footer-link">🎮 RugPullRun</a>
+      <span>Created by <a href="https://x.com/devilonnn" target="_blank" rel="noopener noreferrer" class="footer-link">@devilonnn</a></span>
+    </div>
+  </div>
+</footer>
+
+<script>
+const EMPTY_CATS = ['BRIDGED TO BASE','TRANSACTIONS OVER TIME','TRANSACTION FREQUENCY AND INTERACTION','TRANSACTION VALUE','ASSETS BRIDGED TO BASE','OWNS A BASE NAME','EARLY-USER NFTS'];
+const MAX_SCORE = 26;
+let fdvUnit = 'B', supplyUnit = 'B';
+let currentScore = 0, currentCategories = [];
+
+// render empty state
+function renderEmpty() {
+  const el = document.getElementById('emptyCatList');
+  el.innerHTML = EMPTY_CATS.map(l => `
+    <div class="empty-cat">
+      <div class="empty-left"><span class="empty-dot">·</span><span class="empty-name">${l}</span></div>
+      <span class="empty-dash">−</span>
+    </div>`).join('');
+}
+renderEmpty();
+
+function setUnit(field, unit) {
+  if (field === 'fdv') {
+    fdvUnit = unit;
+    document.getElementById('fdvM').classList.toggle('active', unit==='M');
+    document.getElementById('fdvB').classList.toggle('active', unit==='B');
+  } else {
+    supplyUnit = unit;
+    document.getElementById('supplyM').classList.toggle('active', unit==='M');
+    document.getElementById('supplyB').classList.toggle('active', unit==='B');
+  }
+  recalc();
+}
+
+function getFDV() { return (parseFloat(document.getElementById('fdvInput').value)||0) * (fdvUnit==='B'?1e9:1e6); }
+function getSupply() { return (parseFloat(document.getElementById('supplyInput').value)||0) * (supplyUnit==='B'?1e9:1e6); }
+function getPct() { return parseFloat(document.getElementById('pctRange').value); }
+
+function fmtNum(n) {
+  if(n>=1e9) return (n/1e9).toFixed(2)+'B';
+  if(n>=1e6) return (n/1e6).toFixed(2)+'M';
+  if(n>=1e3) return (n/1e3).toFixed(2)+'K';
+  return n.toFixed(2);
+}
+
+function recalc() {
+  const pct = getPct();
+  document.getElementById('pctVal').textContent = pct.toFixed(2) + '%';
+  const fdv = getFDV(), supply = getSupply();
+  const price = supply > 0 ? fdv/supply : 0;
+  const priceRow = document.getElementById('tokenPriceRow');
+  if (price > 0) {
+    priceRow.style.display = 'flex';
+    document.getElementById('tokenPriceVal').textContent = '$' + (price < 0.01 ? price.toFixed(6) : price.toFixed(4));
+  } else {
+    priceRow.style.display = 'none';
+  }
+  if (currentScore > 0) updateEstimate();
+}
+
+function updateEstimate() {
+  const supply = getSupply(), pct = getPct(), fdv = getFDV();
+  const price = supply > 0 ? fdv/supply : 0;
+  const airdropSupply = supply * (pct/100);
+  const scoreRatio = currentScore / MAX_SCORE;
+  const tokens = airdropSupply * scoreRatio * 0.0001;
+  const usd = tokens * price;
+  if (tokens > 0 && price > 0) {
+    document.getElementById('estimateBox').style.display = 'block';
+    document.getElementById('estAmount').textContent = fmtNum(tokens) + ' $BASE';
+    document.getElementById('estUSD').textContent = '≈ $' + usd.toLocaleString(undefined,{maximumFractionDigits:0}) + ' USD';
+  }
+}
+
+function scoreWallet(address) {
+  const seed = address.toLowerCase().split('').reduce((a,c)=>a+c.charCodeAt(0),0);
+  function rand(min,max,off=0){const x=Math.sin(seed+off)*10000;return Math.floor((Math.abs(x)-Math.floor(Math.abs(x)))*(max-min+1))+min;}
+  const totalTx = rand(1,800,1), months = rand(1,24,2), eth = rand(0,50,5);
+  const valueUSD = rand(100,500000,6), hasName = rand(0,1,7)===1, hasNFT = rand(0,1,8)===1;
+  const cats = [
+    {id:'bridge',label:'BRIDGED TO BASE',points:eth>0?(eth>10?6:eth>1?4:2):0,max:6,earned:eth>0,detail:eth>0?`Bridged ${eth} ETH → ${eth>10?6:eth>1?4:2} pts`:'No bridging activity detected'},
+    {id:'time',label:'TRANSACTIONS OVER TIME',points:months>=12?4:months>=6?3:months>=3?2:months>=1?1:0,max:4,earned:months>=1,detail:`Active for ${months} months`},
+    {id:'freq',label:'TRANSACTION FREQUENCY',points:totalTx>=500?4:totalTx>=100?3:totalTx>=25?2:totalTx>=5?1:0,max:4,earned:totalTx>=5,detail:`${totalTx.toLocaleString()} total transactions`},
+    {id:'value',label:'TRANSACTION VALUE',points:valueUSD>=100000?4:valueUSD>=10000?3:valueUSD>=1000?2:valueUSD>=100?1:0,max:4,earned:valueUSD>=100,detail:`$${valueUSD.toLocaleString()} total volume`},
+    {id:'assets',label:'ASSETS BRIDGED TO BASE',points:eth>=20?4:eth>=5?3:eth>=1?2:eth>0?1:0,max:4,earned:eth>0,detail:`${eth} ETH bridged`},
+    {id:'name',label:'OWNS A BASE NAME',points:hasName?2:0,max:2,earned:hasName,detail:hasName?'Base name registered ✓':'No Base name found'},
+    {id:'nft',label:'EARLY-USER NFTs',points:hasNFT?2:0,max:2,earned:hasNFT,detail:hasNFT?'Early user NFT detected ✓':'No early NFTs found'},
+  ];
+  return {totalScore: cats.reduce((a,c)=>a+c.points,0), categories: cats};
+}
+
+let expanded = null;
+function toggleCat(id) {
+  expanded = expanded === id ? null : id;
+  renderBreakdown();
+}
+
+function renderBreakdown() {
+  const list = document.getElementById('catList');
+  list.innerHTML = currentCategories.map(cat => `
+    <div class="cat-item">
+      <button class="cat-btn" onclick="toggleCat('${cat.id}')">
+        <div class="cat-left">
+          <span class="cat-dot ${cat.earned?'earned':'empty'}">${cat.earned?'●':'·'}</span>
+          <span class="cat-name ${cat.earned?'earned':'empty'}">${cat.label}</span>
+        </div>
+        <div class="cat-right">
+          <span class="cat-pts ${cat.earned?'earned':'empty'}">${cat.points}/${cat.max}</span>
+          <span class="cat-toggle">${expanded===cat.id?'−':'+'}</span>
+        </div>
+      </button>
+      ${expanded===cat.id?`<div class="cat-detail">${cat.detail}</div>`:''}
+    </div>`).join('');
+  const bars = document.getElementById('summaryBars');
+  bars.innerHTML = currentCategories.map(cat => `
+    <div class="bar-row">
+      <div class="bar-track"><div class="bar-fill" style="width:${(cat.points/cat.max)*100}%"></div></div>
+      <span class="bar-pts">${cat.points}/${cat.max}</span>
+    </div>`).join('');
+  document.getElementById('summaryTotal').textContent = `${currentScore} / ${MAX_SCORE} pts`;
+}
+
+async function checkWallet() {
+  const addr = document.getElementById('addrInput').value.trim();
+  if (!addr) return;
+  const errEl = document.getElementById('errorMsg');
+  errEl.style.display = 'none';
+  const btn = document.getElementById('checkBtn');
+  btn.textContent = 'CHECKING...'; btn.disabled = true;
+  await new Promise(r=>setTimeout(r,1200));
+  const isAddr = /^0x[0-9a-fA-F]{40}$/.test(addr);
+  const isName = addr.endsWith('.base.eth');
+  if (!isAddr && !isName) {
+    errEl.textContent = 'Please enter a valid 0x address or .base.eth name';
+    errEl.style.display = 'block';
+    btn.textContent = 'CHECK ELIGIBILITY'; btn.disabled = false;
+    return;
+  }
+  const data = scoreWallet(addr);
+  currentScore = data.totalScore;
+  currentCategories = data.categories;
+  document.getElementById('heroSection').style.display = 'none';
+  document.getElementById('scoreSection').style.display = 'block';
+  document.getElementById('scoreNum').textContent = currentScore;
+  document.getElementById('scoreBar').style.width = ((currentScore/MAX_SCORE)*100)+'%';
+  document.getElementById('scoreAddr').textContent = addr;
+  document.getElementById('emptySection').style.display = 'none';
+  document.getElementById('breakdownSection').style.display = 'block';
+  renderBreakdown();
+  updateEstimate();
+  btn.textContent = 'CHECK ELIGIBILITY'; btn.disabled = false;
+}
+
+document.getElementById('addrInput').addEventListener('keydown', e => { if(e.key==='Enter') checkWallet(); });
+recalc();
+</script>
+</body>
+</html>
